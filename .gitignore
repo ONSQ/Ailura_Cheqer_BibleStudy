@@ -3,14 +3,18 @@ wordstudy.db
 *.db
 data/
 
-# Secrets
+# Secrets (an .env.example template may be tracked)
 .env
 .env.*
+!.env.example
 
 # Python
 __pycache__/
 *.pyc
 .venv/
+venv/
+.pytest_cache/
+.mypy_cache/
 
 # Node / Expo (phase 2 app)
 node_modules/
@@ -28,3 +32,10 @@ desktop.ini
 
 # Vercel CLI link files
 .vercel/
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# Logs
+*.log
