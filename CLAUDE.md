@@ -1,4 +1,4 @@
-# CLAUDE.md — Cheqer
+# CLAUDE.md: Cheqer
 
 ## What this project is
 
@@ -8,7 +8,7 @@ Cheqer (חֵקֶר, KHAY-ker: "searching out, deep inquiry") is a free word-stud
 
 - App name: **Cheqer** (full name "Cheqer Word Study Bible" on both store listings and wherever the app needs its long name; a word study of the Bible, which is what sets it apart from general Bible apps)
 - Byline: "powered by Ailura" (About screen, splash, store listings; link ailura.net)
-- Tagline: Proverbs 25:2 — "It is the glory of God to conceal a matter, but the glory of kings is to search out a matter."
+- Tagline: Proverbs 25:2: "It is the glory of God to conceal a matter, but the glory of kings is to search out a matter."
 - The Phase 3/4 period-witness panel is named **Sod** (the deeper counsel: Jer 23:18, Ps 25:14)
 - Responsible party: ONSQ Enterprises, contact onsq@onsq.net. Use these on the privacy policy (`app/src/lib/links.ts`), the store listings, and anywhere the app must name who answers for it.
 - Keep Ailura as byline branding only. The app itself is a free ministry/personal project; this matters for the ETCBC non-commercial data constraint below.
@@ -17,10 +17,12 @@ Cheqer (חֵקֶר, KHAY-ker: "searching out, deep inquiry") is a free word-stud
 
 ## Current state
 
-Phase 1 is complete and verified:
-- `schema.sql` — Postgres schema for Supabase (word tokens, lexemes, translations, period_docs with pgvector, shared word_studies)
-- `ingest/ingest_stepbible.py` — parses STEPBible TAHOT (Hebrew OT) and TAGNT (Greek NT) into SQLite or Postgres
+Phases 1 through 4 are built; the Dead Sea Scrolls and the evaluation write-up are what remain (see Roadmap). Phase 1, the data spine, is complete and verified:
+- `schema.sql`: Postgres schema for Supabase (word tokens, lexemes, translations, period_docs with pgvector, shared word_studies, and the retrieval/library RPCs)
+- `ingest/ingest_stepbible.py`: parses STEPBible TAHOT (Hebrew OT) and TAGNT (Greek NT) into SQLite or Postgres
 - Verified locally: 447,748 word tokens, 13,940 lexemes. H0430 elohim returns 2,603 occurrences; John 1:1 renders as a full interlinear with Robinson morphology.
+
+Later phases live in `app/` (Expo app: Reader, Word Study, Library, Studies, Ask), the other `ingest/` scripts (translations, LXX, Targum, Josephus, Philo, Second Temple works, lexicon, embeddings), and `supabase/functions/` (ask, ask-verse, sod-brief, sod-search, entity-brief, tester-request).
 
 ## Architecture
 
@@ -70,9 +72,9 @@ The AI layers in Cheqer, in build order:
 ## Roadmap
 
 - Phase 1 (done): data spine, ingestion, schema.
-- Phase 2 (current): Expo React Native app with three screens: Reader (verse view, tappable words), Word Study (lemma header, gloss distribution, occurrence list with jump-to-verse), Shared Studies (group notes behind Supabase Auth). Plus a translations importer from the helloao API (BSB is public domain, use it as default English text).
-- Phase 3: period witnesses. Ingest CenterBLC LXX first (tagged, joins on lemma space), then Sefaria Targumim, Perseus Josephus/Philo, Online Critical Pseudepigrapha texts into period_docs with embeddings.
-- Phase 4: RAG panel on the word-study screen ("Second Temple usage") with citations back to each witness. Hybrid retrieval: exact lemma match where tagging exists, semantic search where it does not.
+- Phase 2 (built): Expo React Native app with three screens: Reader (verse view, tappable words), Word Study (lemma header, gloss distribution, occurrence list with jump-to-verse), Shared Studies (group notes behind Supabase Auth). Plus a translations importer from the helloao API (BSB is public domain, use it as default English text).
+- Phase 3 (built, except DSS): period witnesses. Ingest CenterBLC LXX first (tagged, joins on lemma space), then Sefaria Targumim, Perseus Josephus/Philo, Online Critical Pseudepigrapha texts into period_docs with embeddings.
+- Phase 4 (built): RAG panel on the word-study screen ("Second Temple usage") with citations back to each witness. Hybrid retrieval: exact lemma match where tagging exists, semantic search where it does not.
 
 ## Hard constraints (do not violate)
 
@@ -118,8 +120,32 @@ python3 ingest/build_lxx_map.py --sqlite wordstudy.db
 export DATABASE_URL="postgresql://postgres:...@db.<project>.supabase.co:5432/postgres"
 python3 ingest/ingest_stepbible.py --data-dir "data/STEPBible-Data/Translators Amalgamated OT+NT" --postgres
 
-# App (once scaffolded)
-cd app && npx expo start
+# English translations (BSB default, plus KJV and WEB)
+python3 ingest/ingest_helloao.py --sqlite wordstudy.db
+python3 ingest/ingest_helloao.py --sqlite wordstudy.db --version eng_kjv --as KJV
+python3 ingest/ingest_helloao.py --sqlite wordstudy.db --version ENGWEBP --as WEB
+
+# Embed period passages (needs OPENAI_API_KEY; resumable)
+python3 ingest/embed_period.py --sqlite wordstudy.db
+
+# Copy the finished local wordstudy.db into Supabase in one shot (upserts)
+pip install psycopg2-binary
+python3 tools/load_supabase.py --db wordstudy.db
+
+# Local API bridge over wordstudy.db for the app (stdlib only, port 8787)
+python3 tools/dev_server.py
+
+# Brand assets from the masters in app/assets/brand/ (needs Pillow and numpy)
+python tools/make_brand_assets.py
+
+# Retrieval evaluation (needs OPENAI_API_KEY; see docs/eval/README.md)
+python docs/eval/eval_retrieval.py
+
+# App
+cd app && npm install
+npx expo start                 # or: npm start / npm run web / npm run android / npm run ios
+npm run lint                   # expo lint; no ESLint config is committed, so the first run sets one up
+npx expo export --platform web # what Vercel runs (app/vercel.json), output in app/dist
 eas build --platform android --profile preview   # APK testers can install from a link
 eas build --platform ios --profile production && eas submit --platform ios   # TestFlight
 eas update --channel production --environment production --message "..."     # OTA: JS-only changes, no rebuild
@@ -138,18 +164,33 @@ eas update --channel production --environment production --message "..."     # O
 cheqer/
 ├── CLAUDE.md
 ├── README.md
-├── schema.sql
+├── schema.sql          # tables, RLS, RPCs (word_variant, witness_refs, usage_report, ...)
 ├── .gitignore          # wordstudy.db, data/, .env, *.pyc, node_modules/
-├── ingest/
-│   └── ingest_stepbible.py
-├── app/                # Expo app (phase 2)
+├── .claude/launch.json # preview servers: cheqer-web (Expo web, :8081), cheqer-site (:8090)
+├── ingest/             # one script per source: stepbible, helloao, lexicon, tipnr, lxx,
+│                       # build_lxx_map, targum, josephus, philo, apocrypha, enoch,
+│                       # witness_en, embed_period
+├── tools/              # dev_server.py, load_supabase.py, make_brand_assets.py,
+│                       # accuracy_checks.sql, daily_usage_report.sql
+├── supabase/functions/ # Deno edge functions: ask, ask-verse, sod-brief, sod-search,
+│                       # entity-brief, tester-request, lexicon-load (one-off loader;
+│                       # the deployed copy is a 410 stub)
+├── app/                # Expo app: src/app (expo-router screens), src/components, src/lib
+│                       # app.json, eas.json, vercel.json; app/CLAUDE.md -> AGENTS.md (Expo v57 docs)
 ├── site/               # cheqer.io front page: static HTML/CSS/JS, its own Vercel project
-└── docs/               # UTSA proposal, eval design
+└── docs/               # Cheqer-Technology-and-AI.docx, historical-context.md, eval/ (retrieval eval)
 ```
+
+## Environment variables (names only; never commit values)
+
+- App (`app/.env`, read in `app/src/lib/api.ts` and `supabase.ts`): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (fall back to `extra` in `app.json`), `EXPO_PUBLIC_TEXT_SOURCE` (`dev` keeps text on the local bridge), `EXPO_PUBLIC_DEV_API` (bridge URL, default port 8787).
+- Python ingest and tools: `DATABASE_URL` (Postgres mode), `OPENAI_API_KEY` (`embed_period.py`, `docs/eval/eval_retrieval.py`).
+- Edge function secrets on the Supabase project: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `LOADER_TOKEN` (lexicon-load), and for tester-request `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY`, `ASC_BETA_GROUP_ID`, `PLAY_TEST_URL`.
+- The publishable (anon) key committed in `app/app.json`, `site/main.js`, `docs/eval/eval_retrieval.py` and the edge functions is public by design; RLS is the boundary. The service-role key belongs only in edge function secrets.
 
 ## Front page (site/)
 
-- cheqer.io is a hand-written static page in `site/` (no build step), deployed as the Vercel project `cheqer-site` (`cd site && vercel deploy --prod --yes`). It is not part of the Expo app; the app stays at app.cheqer.io / cheqer.vercel.app.
+- cheqer.io is a hand-written static page in `site/` (no build step; preview with `npx --yes serve site -l 8090`, the `cheqer-site` entry in `.claude/launch.json`), deployed as the Vercel project `cheqer-site` (`cd site && vercel deploy --prod --yes`). It is not part of the Expo app; the app stays at app.cheqer.io / cheqer.vercel.app.
 - `cheqer-site` is deliberately NOT connected to the GitHub repo. `vercel link` connected it once, and the next push to main built a production deployment from the repo root (no index.html) that took cheqer.io down with a 404. If it is ever reconnected, set the project's Root Directory to `site` first. Pushing to main does not update cheqer.io; run the CLI deploy.
 - Look: ink-dark ground, parchment leaves, gold rules, Cormorant Garamond + EB Garamond, a grain overlay. Keep it feeling like opened manuscripts; no stock photos.
 - The tap-a-word sample carries real rows copied from `lexicon_entries` / `word_forms()` (dated in `main.js`); refresh them if the lexicon changes.

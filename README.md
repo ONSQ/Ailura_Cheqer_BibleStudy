@@ -56,6 +56,9 @@ The **Shared Studies** tab needs a sign-in (email and password). Saved word stud
 | `schema.sql` | Supabase Postgres schema: word tokens, lexemes, translations, period documents with pgvector, shared word studies, and the retrieval/library RPCs |
 | `ingest/ingest_stepbible.py` | Parses STEPBible TAHOT (Hebrew OT) and TAGNT (Greek NT) into SQLite or Postgres |
 | `ingest/ingest_helloao.py` | Imports translation text (BSB, KJV, WEB) from the helloao Free Use Bible API |
+| `ingest/ingest_lexicon.py` | Word anatomy: Abbott-Smith (Greek) and BDB (Hebrew) lexicon entries |
+| `ingest/ingest_tipnr.py` | STEPBible TIPNR proper names: who/where cards for people and places |
+| `ingest/build_lxx_map.py` | Maps English-numbered OT verses to their Septuagint (Rahlfs) verses |
 | `ingest/ingest_lxx.py` | Tagged Septuagint (CenterBLC, Rahlfs 1935) into period_docs |
 | `ingest/ingest_targum.py` | Targum Onkelos via the Sefaria API |
 | `ingest/ingest_josephus.py` | Josephus from Perseus TEI: Greek with Whiston's English |
@@ -65,8 +68,13 @@ The **Shared Studies** tab needs a sign-in (email and password). Saved word stud
 | `ingest/ingest_witness_en.py` | English under the witnesses: Brenton LXX and Etheridge Targum |
 | `ingest/embed_period.py` | Batch-embeds period passages for semantic retrieval |
 | `app/` | Expo React Native app (TypeScript, expo-router, React Query) |
-| `supabase/functions/` | Edge functions: ask, ask-verse, sod-brief, sod-search |
+| `supabase/functions/` | Edge functions: ask, ask-verse, sod-brief, sod-search, entity-brief, tester-request, and lexicon-load (one-off lexicon loader guarded by `LOADER_TOKEN`) |
 | `tools/dev_server.py` | Local API bridge serving `wordstudy.db` during development |
+| `tools/load_supabase.py` | Copies the finished local `wordstudy.db` into Supabase Postgres |
+| `tools/accuracy_checks.sql` | Read-only sanity checks to run before each release |
+| `tools/make_brand_assets.py` | Builds every icon, splash and logo from the masters in `app/assets/brand/` |
+| `site/` | cheqer.io front page (static, deployed as its own Vercel project) |
+| `docs/eval/` | Retrieval evaluation for the UTSA independent study |
 
 ## Data sources and licenses
 
