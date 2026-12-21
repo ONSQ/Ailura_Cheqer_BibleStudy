@@ -1,0 +1,24 @@
+# Cheqer Word Study Bible
+
+> Cheqer is a free Bible word study app with no ads. Tap any word of Scripture to see the Hebrew or Greek behind it: its root, every place it occurs, how translators render it, and how the Septuagint, Josephus, Philo and the Second Temple writers used it.
+
+Built and kept by Owen Eskew of ONSQ Enterprises LLC. Every feature is free; support is voluntary and unlocks nothing.
+
+## Use it
+
+- [Web app](https://app.cheqer.io): works on any phone, tablet or computer, nothing to install
+- [Word study by Strong's number](https://app.cheqer.io/study/H1254): put any Strong's number at the end of the address, such as H1254 (Hebrew bara, "to create")
+- [iPhone test version](https://testflight.apple.com/join/AnQq5Zr5): through Apple's TestFlight app
+- [Android testers group](https://groups.google.com/g/cheqer-testers): join first, then install from Google Play
+
+## About
+
+- [This site as Markdown](https://cheqer.io/index.md): features, sources and costs in full
+- [Privacy policy](https://app.cheqer.io/privacy)
+- [Source code](https://github.com/ONSQ/Ailura_Cheqer_BibleStudy)
+- [ONSQ Enterprises](https://onsq.net): the company behind Cheqer
+- [Support Cheqer](https://buymeacoffee.com/ONSQ): optional
+
+## Contact
+
+- [onsq@onsq.net](mailto:onsq@onsq.net)

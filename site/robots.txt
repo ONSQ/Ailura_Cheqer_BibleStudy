@@ -1,0 +1,6 @@
+# Cheqer is free and open to search engines and AI assistants.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes
+Allow: /
+
+Sitemap: https://cheqer.io/sitemap.xml
