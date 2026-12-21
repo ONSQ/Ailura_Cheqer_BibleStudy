@@ -110,3 +110,24 @@ if (form) {
     }
   });
 }
+
+// Browser agents (WebMCP) can open a word study by Strong's number. It only
+// hands back the link; the study itself is in the app.
+if (navigator.modelContext && navigator.modelContext.registerTool) {
+  navigator.modelContext.registerTool({
+    name: 'get_word_study_link',
+    description: "Get the link to a full Cheqer word study for a Hebrew or Greek word, by its Strong's number (H1 to H8674, G1 to G5624).",
+    inputSchema: {
+      type: 'object',
+      properties: { strongs: { type: 'string', description: "Strong's number, such as H1254 or G3056" } },
+      required: ['strongs'],
+    },
+    annotations: { readOnlyHint: true },
+    async execute({ strongs }) {
+      const hit = /^([HG])0*([1-9]\d{0,3})$/i.exec(String(strongs || '').trim());
+      if (!hit) return { content: [{ type: 'text', text: "That is not a Strong's number. Use a form like H1254 or G3056." }], isError: true };
+      const id = hit[1].toUpperCase() + hit[2].padStart(4, '0');
+      return { content: [{ type: 'text', text: `${APP_URL}/study/${id}` }] };
+    },
+  });
+}
